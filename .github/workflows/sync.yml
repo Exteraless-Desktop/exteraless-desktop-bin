@@ -1,0 +1,26 @@
+name: Sync from main repository
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Update PKGBUILD and .SRCINFO
+        run: |
+          base=https://raw.githubusercontent.com/Exteraless-Desktop/exteralessDesktop/main/packaging/arch
+          curl -fsSL "$base/PKGBUILD" -o PKGBUILD
+          curl -fsSL "$base/.SRCINFO" -o .SRCINFO
+          if git diff --quiet -- PKGBUILD .SRCINFO; then
+            echo 'Already up to date.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add PKGBUILD .SRCINFO
+          git commit -m 'Sync Arch packaging from main repository'
+          git push
